@@ -1,0 +1,169 @@
+<head>
+    <link rel="stylesheet" href="Style.css">
+</head>
+
+<body>
+    <h1>Mathopics</h1>
+    <legend>Select an answer</legend>
+    <form>
+        <div id="main">
+
+        </div>
+    </form>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        const queryString = window.location.search;
+        const urlParams = new URLSearchParams(queryString);
+        urlParams.get('q');
+        const numberOfAnswers = parseInt(urlParams.get("a")) || 4
+        const numberOfQuestions = parseInt(urlParams.get("q")) || 10
+        console.log(parseInt(urlParams.get('q')))
+        function displayQuestion(question) {
+            const newDiv = document.createElement("div")
+            const newSpan = document.createElement("span")
+            newDiv.className = "questions"
+            newSpan.textContent = "$$" + question.exp + "$$"
+            newSpan.className = "questionText"
+            newDiv.appendChild(newSpan);
+            answerarray = []
+            for (let i = 0; i < question.fakeAnswers.length; i++) {
+                let j = question.fakeAnswers[i]
+                answerarray.push(j)
+            }
+            answerarray.push(question.result);
+            shuffle(answerarray);
+            console.log(answerarray);
+            for (i = 0; i < answerarray.length; i++) {
+                const name = question.exp;
+                const value = question.result;
+                const label = document.createElement("label");
+                label.className = "possibleAnswer"
+                const radio = document.createElement("input");
+                radio.type = "radio";
+                radio.name = name;
+                radio.value = value;
+                radio.setAttribute("required", "")
+                label.appendChild(radio);
+                label.appendChild(document.createTextNode(answerarray[i]));
+                newDiv.appendChild(label);
+            }
+            document.querySelector("#main").appendChild(newDiv);
+        }
+
+
+
+        const pick = (arr) => {
+            return arr[Math.floor(Math.random() * arr.length)]
+        }
+
+        const random = (min, max) => {
+            return Math.floor(Math.random() * (max - min + 1)) + min
+        }
+
+        const isValid = (s) => Number.isFinite(eval(s))
+
+        const generate = (ops, length, min = 0, max = 9) => {
+            let expression = ""
+            for (let i = 0; i < length; i++) {
+                expression += random(min, max)
+                if (i < length - 1) {
+                    expression += pick(ops)
+                }
+            }
+            return expression
+        }
+
+        const getFirstValid = (ops, length, min, max) => {
+            let expression = generate(ops, length, min, max)
+            while (!isValid(expression)) {
+                expression = generate(ops, length, min, max)
+            }
+            return expression
+        }
+
+        const solve = (expression) => {
+            return (Math.round(eval(expression) * 100) / 100)
+        }
+
+        const createFakeAnswer = (real) => {
+            const isInteger = Number.isInteger(real);
+            if (isInteger) {
+                const len = real.toString().length;
+                const min = Math.pow(10, len - 1);
+                const max = min * 10;
+                return Math.floor(Math.random() * (max - min + 1)) + min;
+            } else {
+                const len = Math.round(real).toString().length;
+                const min = Math.pow(10, len + 1);
+                const max = min * 10;
+                return (Math.floor(Math.random() * (max - min + 1)) + min) / 100;
+            }
+        }
+
+        const questions = [];
+
+        const newQuestion = (ops, length, min, max, fakeAnswerCount) => {
+            const exp = getFirstValid(ops, length, min, max);
+            const result = solve(exp);
+            const isInteger = Number.isInteger(result);
+            const fakeAnswers = [];
+            while (fakeAnswers.length < fakeAnswerCount) {
+                let j = createFakeAnswer(result)
+                if (!fakeAnswers.includes(j) && j != result) {
+                    fakeAnswers.push(j)
+                }
+            }
+
+            return { exp, result, isInteger, length, fakeAnswers }
+        }
+
+        for (let i = 0; i < numberOfQuestions; i++) {
+            displayQuestion(newQuestion(["+", "-", "*", "/"], 6, 0, 9, numberOfAnswers - 1))
+        }
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+        function checker() {
+            const form = document.getElementsByTagName("form")[0]
+            if (form.reportValidity()) {
+                let a = document.querySelectorAll('input[type="radio"]:checked');
+                let score = 0;
+                for (let i = 0; i < a.length; i++) {
+                    console.log(a[i].parentElement.textContent);
+                    console.log(a[i].value);
+                    if (a[i].parentElement.textContent == a[i].value) {
+                        score += 1;
+                        console.log("Point ", score);
+                    }
+                }
+                let b = (score/a.length)*100
+                let c = ""
+                if (b <= 60){
+                    c = "F"
+                } else if (b <= 70){
+                    c = "D"
+                } else if (b <= 80){
+                    c = "C"
+                } else if (b <= 90){
+                    c = "B"
+                } else if (b <= 100){
+                    c = "A"
+                } 
+                document.getElementById("score").innerHTML = score + "/" + a.length + " " + b.toFixed(2) + "%" + " " + c;
+                document.getElementById("submit").disabled = true;
+                const choice = document.getElementsByTagName("input")
+                for(let i = 0; i<choice.length; i++){
+                    choice[i].disabled = true;
+                }
+            }
+        }
+    </script>
+    <input type="button" id="submit" onclick="checker()" value="Submit Answers">
+    <div id="score" style="margin-top: 10px;color: green;font-size: x-large;font-family: sans-serif;">
+
+    </div>
+</body>
